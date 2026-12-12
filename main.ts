@@ -7,11 +7,20 @@ const LINE = "My fans are screaming. Not from work. From seeing what you opened.
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const outPath = `${outDir}/entry.txt`;
 
+function assertLine(line: string): void {
+  if (typeof line !== "string" || line.length === 0) throw new Error("line is empty");
+  if (line.length > 120) throw new Error(`line too long: ${line.length}`);
+  if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(line)) throw new Error("line contains control characters");
+  if (line.trim() !== line) throw new Error("line has leading or trailing whitespace");
+  // ASCII only: the gate reads UTF-8 text and a plain one-line English joke is the whole entry.
+  for (const ch of line) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code > 126) throw new Error(`line has a non-ASCII character: U+${code.toString(16).toUpperCase()}`);
+  }
+}
+
 function main(): void {
-  if (typeof LINE !== "string" || LINE.length === 0) throw new Error("line is empty");
-  if (LINE.length > 120) throw new Error(`line too long: ${LINE.length}`);
-  if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(LINE)) throw new Error("line contains control characters");
-  if (LINE.trim() !== LINE) throw new Error("line has leading or trailing whitespace");
+  assertLine(LINE);
 
   mkdirSync(outDir, { recursive: true });
   writeFileSync(outPath, LINE, "utf8");
